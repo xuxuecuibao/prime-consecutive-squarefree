@@ -1,0 +1,103 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,booktabs,microtype}
+\usepackage[left=1.12in,right=1.12in,top=0.95in,bottom=0.92in,headheight=13pt,headsep=16pt]{geometry}
+\usepackage{fancyhdr,fancyvrb,xcolor}
+\usepackage[colorlinks=true,allcolors=blue]{hyperref}
+\hypersetup{pdftitle={Finite verification for a prime and two consecutive squarefree integers},
+  pdfsubject={Computational supplement and reproduction instructions}}
+\input{glyphtounicode}
+\pdfgentounicode=1
+\definecolor{rulecolor}{gray}{0.68}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textit{A prime and two consecutive squarefree integers}}
+\fancyhead[R]{\small Computational supplement}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\fancypagestyle{opening}{\fancyhf{}\fancyfoot[C]{\small\thepage}\renewcommand{\headrulewidth}{0pt}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt plus 1pt}
+\setlength{\tabcolsep}{9pt}
+\newcommand{\shead}[1]{\par\addvspace{9pt}{\large\bfseries #1}\par\nobreak\vspace{1pt}}
+\newcommand{\repo}{https://github.com/xuxuecuibao/prime-consecutive-squarefree}
+\begin{document}
+\thispagestyle{opening}
+{\small\scshape Computational supplement}\par\vspace{3pt}
+{\LARGE\bfseries Finite verification for a prime and two\\[2pt] consecutive squarefree integers\par}
+\vspace{6pt}
+\textcolor{rulecolor}{\rule{\linewidth}{0.5pt}}
+\shead{The finite assertion}
+Set \(N=2{,}000{,}000\). For each \(3\le n\le N\), let \(W(n)\) denote the least prime \(p<n\) for which both \(n-p\) and \(n-p+1\) are squarefree. We count \(1\) as squarefree and record \(W(n)=0\) if the search fails. Both implementations give the same least prime for every input. They yield
+\[
+\begin{gathered}
+ W(n)>0\qquad(3\le n\le N),\\[2pt]
+ \{n:3\le n\le N,\ 2W(n)>n\}=\{3,5,6,14,22,30\}.
+\end{gathered}
+\]
+The range includes \(n=N\), the first integer covered by the analytic estimate in the accompanying paper.
+\shead{How the programs determine the least prime}
+\textbf{Search by target integer.}
+The C++ program sieves primes through \(N\) by Eratosthenes. For each prime \(q\) with \(q^2\le N\), it marks every positive multiple of \(q^2\). An integer is squarefree exactly when it remains unmarked. For each \(n\), the program scans the primes \(p<n\) in increasing order and returns the first for which both marks are absent. Since \(2\le p<n\),
+\[
+ 1\le n-p\le N-2,\qquad 2\le n-p+1\le N-1.
+\]
+The tables contain indices \(0,\ldots,N\), so both queries are in range, including at the upper endpoint.
+
+\textbf{Search by prime.}
+The Python program computes the M\"obius function \(\mu\) with a linear sieve. It lists all \(1\le m\le N-2\) for which \(\mu(m)\mu(m+1)\ne0\). For each prime \(p\) in increasing order, it visits the sums \(p+m\le N\) and records \(p\) the first time a sum occurs. This gives its least witness because every permissible \(m\) is in the list. The search stops when all \(N-2\) integers have witnesses or the prime list is exhausted.
+
+\shead{The six exceptions}
+The least witness exceeds \(\frac{n}{2}\) in each of the six columns. The bottom two rows give the positive squarefree pair in the unrestricted representation.
+\begin{center}
+\begin{tabular}{lrrrrrr}
+\toprule
+\(n\) & 3 & 5 & 6 & 14 & 22 & 30\\
+\midrule
+\(p=W(n)\) & 2 & 3 & 5 & 13 & 17 & 17\\
+\(m=n-p\) & 1 & 2 & 1 & 1 & 5 & 13\\
+\(m+1\) & 2 & 3 & 2 & 2 & 6 & 14\\
+\bottomrule
+\end{tabular}
+\end{center}
+For \(n=30\), the primes at most \(15\) are \(2,3,5,7,11,13\). The corresponding pairs contain \(28,27,25,24,20,18\), respectively, each divisible by a square greater than \(1\). Thus the last exception can also be checked by hand.
+\newpage
+\shead{Reproducing the calculation}
+The \href{\repo}{companion repository} contains the two verification programs and their expected output. The following commands reproduce the run on Linux. We used Debian GNU/Linux 13 (x86\_64), GCC 14.2.0 and Python 3.12.16. The Python programs require only the standard library.
+\begin{Verbatim}[fontsize=\small,xleftmargin=1em]
+git clone https://github.com/xuxuecuibao/prime-consecutive-squarefree
+cd prime-consecutive-squarefree
+g++ -std=c++17 -O2 -Wall -Wextra -pedantic verify.cpp -o verify
+./verify cpp.wit > cpp.out
+python3 crosscheck.py py.wit > py.out
+cmp cpp.out expected.txt
+cmp py.out expected.txt
+cmp cpp.wit py.wit
+wc -l -c cpp.wit
+sha256sum cpp.wit
+\end{Verbatim}
+All three comparisons exit successfully without output. Separately, run \texttt{python3 constants.py} to check the endpoint of the analytic estimate using rational arithmetic.
+\shead{File format and cross-checks}
+In each witness file, line \(j\) gives \(W(j+2)\) in decimal, starting with \(W(3)\) and ending with \(W(N)\). The encoding is ASCII, with one line-feed byte after each entry, including the last. The files contain neither a header nor leading zeros.
+\begin{center}
+\begin{tabular}{@{}lr@{}}
+\toprule
+Quantity & Observed value\\
+\midrule
+Integers checked & \(1{,}999{,}998\)\\
+Unrestricted failures & \(0\)\\
+Failures with \(2p\le n\) & \(6\)\\
+Successful even \(n\) with \(2p\le n\) & \(999{,}995\)\\
+Successful odd \(n\) with \(2p\le n\) & \(999{,}997\)\\
+Sum of all least witnesses & \(10{,}758{,}697\)\\
+Largest least witness & \(89\)\\
+First \(n\) attaining that maximum & \(720{,}802\)\\
+\bottomrule
+\end{tabular}
+\end{center}
+The witness file has \(1{,}999{,}998\) lines and \(4{,}290{,}518\) bytes. Its SHA-256 digest is
+\begin{Verbatim}[fontsize=\small,xleftmargin=1em]
+4ede23ac0f8a83d20d025846360cec051c352ffa395532feb7f4c7b7f478248c
+\end{Verbatim}
+\texttt{expected.txt} contains the six exception records and the numerical summaries in the table. Comparing the witness files additionally checks the least prime for each individual input.
+\end{document}

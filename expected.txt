@@ -1,0 +1,15 @@
+range 3 2000000
+exception 3 least_prime 2
+exception 5 least_prime 3
+exception 6 least_prime 5
+exception 14 least_prime 13
+exception 22 least_prime 17
+exception 30 least_prime 17
+integers_checked 1999998
+unrestricted_failures 0
+half_failures 6
+half_successes_even 999995
+half_successes_odd 999997
+sum_of_least_primes 10758697
+largest_least_prime 89
+first_n_attaining_largest 720802
