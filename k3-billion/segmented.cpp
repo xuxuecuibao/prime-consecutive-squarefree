@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <iostream>
 #include <numeric>
+#include <string_view>
 #include <vector>
 
 constexpr int limit = 1'000'000'000;
@@ -50,13 +51,18 @@ struct Segment {
             if (residual[j] > 1) ++factors[j];
     }
 
-    bool admissible(int m) const {
+    bool admissible(int m, int max_factors) const {
         const int i = m - first;
-        return squarefree[i] && squarefree[i + 1] && factors[i] <= 3;
+        return squarefree[i] && squarefree[i + 1] && factors[i] <= max_factors;
     }
 };
 
-int main() {
+int main(int argc, char** argv) {
+    const bool parity = argc == 2 && std::string_view(argv[1]) == "--parity";
+    if (argc != 1 && !parity) {
+        std::cerr << "Usage: segmented [--parity]\n";
+        return 4;
+    }
     const auto primes = make_primes(32'000);  // exceeds sqrt(limit)
     std::vector<int> small, by_residue[4];
     for (int p : primes) {
@@ -73,15 +79,16 @@ int main() {
         // For n in this block, m+1 <= high-1 and m >= first.
         for (int n = low; n <= high; ++n) {
             const int bound = n / 2;
+            const int max_factors = parity && n % 2 == 0 ? 2 : 3;
             int witness = 0;
-            if (bound >= 2 && segment.admissible(n - 2)) {
+            if (bound >= 2 && segment.admissible(n - 2, max_factors)) {
                 witness = 2;
             } else {
                 // Among odd primes exactly one class modulo 4 can survive.
                 const int residue = n % 4 < 2 ? 3 : 1;
                 for (int p : by_residue[residue]) {
                     if (p > bound) break;
-                    if (segment.admissible(n - p)) {
+                    if (segment.admissible(n - p, max_factors)) {
                         witness = p;
                         break;
                     }
@@ -96,7 +103,7 @@ int main() {
                 // For the six exceptions, n-1 is below the search cutoff.
                 for (int p : small) {
                     if (p >= n) break;
-                    if (segment.admissible(n - p)) {
+                    if (segment.admissible(n - p, max_factors)) {
                         witness = p;
                         break;
                     }

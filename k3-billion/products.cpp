@@ -2,6 +2,7 @@
 #include <array>
 #include <cstdint>
 #include <iostream>
+#include <string_view>
 #include <vector>
 
 struct Bits {
@@ -12,9 +13,15 @@ struct Bits {
     void clear(int k) { words[k / 64] &= ~(std::uint64_t(1) << (k % 64)); }
 };
 
-int main() {
+int main(int argc, char** argv) {
+    const bool parity = argc == 2 && std::string_view(argv[1]) == "--parity";
+    if (argc != 1 && !parity) {
+        std::cerr << "Usage: products [--parity]\n";
+        return 4;
+    }
     constexpr int limit = 1'000'000'000;
     Bits eligible(limit + 1);
+    Bits three_factors(parity ? limit + 1 : 0);
     std::vector<int> primes;
     primes.reserve(27'000'000);
     primes.push_back(2);
@@ -42,8 +49,11 @@ int main() {
             eligible.set(p * (*q));
         for (auto q = primes.begin() + i + 1; q != primes.end() && *q <= max_q / (*q); ++q) {
             const int product = p * (*q), max_r = limit / product;
-            for (auto r = q + 1; r != primes.end() && *r <= max_r; ++r)
-                eligible.set(product * (*r));
+            for (auto r = q + 1; r != primes.end() && *r <= max_r; ++r) {
+                const int m = product * (*r);
+                eligible.set(m);
+                if (parity) three_factors.set(m);
+            }
         }
     }
     for (std::int64_t p : primes) {
@@ -58,9 +68,12 @@ int main() {
     std::uint64_t sum = 0, checksum = 14695981039346656037ULL;
     int largest = 0, first_largest = 0;
     for (int n = 3; n <= limit; ++n) {
+        const bool exclude_triples = parity && n % 2 == 0;
         auto find_witness = [&](int bound) {
-            for (auto p = primes.begin(); p != last && *p <= bound; ++p)
-                if (eligible.get(n - *p)) return *p;
+            for (auto p = primes.begin(); p != last && *p <= bound; ++p) {
+                const int m = n - *p;
+                if (eligible.get(m) && (!exclude_triples || !three_factors.get(m))) return *p;
+            }
             return 0;
         };
         int witness = find_witness(n / 2);
